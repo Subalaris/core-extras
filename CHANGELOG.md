@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.3.5 — 2026-12-01
+
+- Address Plugin Check findings on the SVG sanitizer's internal exceptions.
+
+## 1.3.4 — 2026-12-01
+
+- Update the bundled SVG sanitizer to 1.1.1 and remove its legacy libxml
+  compatibility calls for PHP versions older than the plugin supports.
+- Use the image API provided by WordPress's admin-post bootstrap for media replacement.
+
+## 1.3.3 — 2026-12-01
+
+- Match the WordPress.org assigned `coreextras` slug in the text domain,
+  translation template, main plugin filename and release folder.
+- Keep SVG MIME inspection read-only; sanitize files only during upload and
+  sideload processing, including custom sideload actions.
+- Preserve original media backups when rollback fails and report incomplete
+  recovery instead of claiming the originals were restored.
+- Add regressions for existing SVG inspection and failed main-file/thumbnail restores.
+
 ## 1.3.2 — 2026-11-25
 
 - Renamed the plugin to CoreExtras with the `core-extras` slug and text domain.

@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/bootstrap.php';
+require __DIR__ . '/filesystem.php';
 
 use CoreExtras\Settings;
 use CoreExtras\Plugin;
@@ -52,6 +53,14 @@ try {
 	foreach ( array( '<svg>', '<html/>', '<svg/>', '<!DOCTYPE svg [<!ENTITY x SYSTEM "file:///etc/passwd">]><svg xmlns="http://www.w3.org/2000/svg">&x;</svg>', '<?php echo 1; ?><svg xmlns="http://www.w3.org/2000/svg"/>', str_repeat( 'a', Svg::MAX_BYTES + 1 ) ) as $unsafe ) {
 		expect( is_wp_error( Svg::sanitize( $unsafe ) ), 'invalid, oversized or entity-bearing SVG rejected' );
 	}
+	$previous_xml_errors = libxml_use_internal_errors( false );
+	try {
+		expect( is_wp_error( Svg::sanitize( '<svg' ) ) && ! libxml_use_internal_errors(), 'malformed SVG preserves the libxml error setting' );
+		$clean = Svg::sanitize( '<svg xmlns="http://www.w3.org/2000/svg"><rect width="20" height="10"/></svg>' );
+		expect( is_string( $clean ) && str_contains( $clean, '<rect' ) && ! libxml_use_internal_errors(), 'valid SVG retains its artwork and the libxml error setting' );
+	} finally {
+		libxml_use_internal_errors( $previous_xml_errors );
+	}
 	$path = $GLOBALS['test_uploads'] . '/test.svg'; file_put_contents( $path, '<svg xmlns="http://www.w3.org/2000/svg"><rect width="2"/></svg>' );
 	$GLOBALS['test_caps']['manage_options'] = false; $GLOBALS['test_roles'] = array( 'subscriber' );
 	expect( ! $svg->allowed() && ! isset( $svg->mimes( array() )['svg'] ), 'unselected SVG role denied' );
@@ -63,6 +72,18 @@ try {
 	$GLOBALS['test_multisite'] = true; expect( ! isset( $svg->mimes( array() )['svg'] ), 'SVG respects network policy even when network filter ran earlier' );
 	$GLOBALS['test_network_svg'] = true; expect( isset( $svg->mimes( array() )['svg'] ), 'network-allowed SVG remains available for permitted role' ); $GLOBALS['test_multisite'] = false;
 	$svg->register(); expect( 'image/svg+xml' === wp_check_filetype_and_ext( $path, 'test.svg', array( 'svg' => 'image/svg+xml' ) )['type'], 'real WordPress MIME pipeline accepts sanitized SVG' );
+	$original_svg = '<svg xmlns="http://www.w3.org/2000/svg"><style>.shape{fill:red}</style><rect class="shape" width="2"/></svg>';
+	file_put_contents( $path, $original_svg );
+	expect( 'image/svg+xml' === wp_check_filetype_and_ext( $path, 'test.svg', array( 'svg' => 'image/svg+xml' ) )['type'] && $original_svg === file_get_contents( $path ), 'MIME inspection preserves existing SVG bytes including removable styling' );
+	wp_check_filetype_and_ext( $path, 'test.svg', array( 'svg' => 'image/svg+xml' ) );
+	expect( $original_svg === file_get_contents( $path ), 'repeated MIME checks never rewrite existing SVGs' );
+	$upload_svg = '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(1)</script><rect width="2"/></svg>';
+	file_put_contents( $path, $upload_svg );
+	$prefiltered = apply_filters( 'wp_handle_upload_prefilter', array( 'name' => 'test.svg', 'tmp_name' => $path ) );
+	expect( ! isset( $prefiltered['error'] ) && ! str_contains( file_get_contents( $path ), 'script' ) && ! str_contains( file_get_contents( $path ), 'onload' ), 'upload prefilter still sanitizes unsafe SVG content' );
+	file_put_contents( $path, $upload_svg );
+	$sideloaded = apply_filters( 'wp_handle_sideload', array( 'file' => $path ) );
+	expect( ! isset( $sideloaded['error'] ) && ! str_contains( file_get_contents( $path ), 'script' ) && ! str_contains( file_get_contents( $path ), 'onload' ), 'custom sideload final guard sanitizes SVG bytes even without a prefilter' );
 	expect( false === wp_check_filetype_and_ext( $path, 'test.svg', array( 'png' => 'image/png' ) )['type'], 'SVG respects caller and network MIME restrictions' );
 	file_put_contents( $path, '<svg' ); expect( isset( $svg->prefilter( array( 'name' => 'test.svg', 'tmp_name' => $path ) )['error'] ), 'unsafe SVG upload returns a useful error' );
 	$attachment = post_fixture( 20, 'attachment' ); $attachment->post_mime_type = 'image/svg+xml'; $GLOBALS['test_meta'][20]['_wp_attached_file'] = array( $path );
@@ -140,6 +161,17 @@ try {
 	$hash = hash_file( 'sha256', $target ); $GLOBALS['test_caps']['edit_post'] = false;
 	expect( is_wp_error( $media->replace( 30, $file ) ) && $hash === hash_file( 'sha256', $target ), 'unauthorized replacement preserves original bytes' ); $GLOBALS['test_caps']['edit_post'] = true;
 	expect( is_wp_error( $media->replace( 30, $file ) ), 'replacement rejects non-HTTP upload provenance' );
+	$media->register();
+	$_POST['attachment_id'] = 30;
+	$upload_error = '';
+	try {
+		do_action( 'admin_post_core_extras_replace' );
+	} catch ( RuntimeException $exception ) {
+		$upload_error = $exception->getMessage();
+	} finally {
+		unset( $_POST['attachment_id'] );
+	}
+	expect( 'No valid replacement upload was received.' === $upload_error && $hash === hash_file( 'sha256', $target ) && ! has_action( 'admin_post_nopriv_core_extras_replace' ), 'authenticated media action validates the upload and leaves the attachment untouched when it is missing' );
 	$GLOBALS['test_meta_fail_once'] = true; $result = $media->transaction( 30, $source, $target );
 	expect( is_wp_error( $result ) && ! $GLOBALS['test_meta_fail_once'] && $hash === hash_file( 'sha256', $target ) && $original_meta === get_post_meta( 30, '_wp_attachment_metadata', true ), 'metadata commit failure rolls back original file and attachment data' );
 	expect( ! glob( $GLOBALS['test_uploads'] . '/original-*' ) && ! glob( $GLOBALS['test_uploads'] . '/.core-extras-*' ), 'failure removes staged and newly committed thumbnails' );
@@ -157,6 +189,25 @@ try {
 	expect( 600 === $new_meta['width'] && 400 === $new_meta['height'] && ! empty( $new_meta['sizes']['thumbnail'] ) && is_file( $GLOBALS['test_uploads'] . '/' . $new_meta['sizes']['thumbnail']['file'] ), 'replacement regenerates dimensions and actual thumbnails' );
 	expect( $url === wp_get_attachment_url(30) && $target === get_attached_file(30), 'replacement preserves ID, attached file path and public URL' );
 	add_option( 'site_staples_media_lock_30', time() ); expect( is_wp_error( $media->transaction( 30, $source, $target ) ), 'concurrent replacement denied by lock' ); delete_option( 'site_staples_media_lock_30' );
+	$thumbnail = dirname( $target ) . '/' . $new_meta['sizes']['thumbnail']['file'];
+	foreach ( array( array( $target, 'false' ), array( $thumbnail, 'false' ), array( $target, 'throw' ) ) as list( $failed_destination, $failure ) ) {
+		$original_hashes = array( $target => hash_file( 'sha256', $target ), $thumbnail => hash_file( 'sha256', $thumbnail ) );
+		image_fixture( $source, 800, 600, 0x0000ff );
+		$GLOBALS['test_restore_destination'] = $failed_destination; $GLOBALS['test_restore_failure'] = $failure;
+		$GLOBALS['test_meta_fail_once'] = true;
+		$result = $media->transaction( 30, $source, $target );
+		unset( $GLOBALS['test_restore_destination'], $GLOBALS['test_restore_failure'] );
+		expect( is_wp_error( $result ) && 'core_extras_media_recovery' === $result->get_error_code() && str_contains( $result->get_error_message(), 'recovery was incomplete' ), 'failed rollback reports incomplete recovery: ' . basename( $failed_destination ) . ' / ' . $failure );
+		$recovery = $result->get_error_data()['recovery_files'];
+		expect( 1 === count( $recovery ) && isset( $recovery[ $failed_destination ] ) && $original_hashes[ $failed_destination ] === hash_file( 'sha256', $recovery[ $failed_destination ] ), 'failed restore preserves original backup bytes through staging cleanup' );
+		$other = $failed_destination === $target ? $thumbnail : $target;
+		expect( $original_hashes[ $other ] === hash_file( 'sha256', $other ) && $new_meta === get_post_meta( 30, '_wp_attachment_metadata', true ), 'rollback restores other files and metadata despite one filesystem failure' );
+		$backup = $recovery[ $failed_destination ];
+		expect( array( $backup ) === glob( dirname( $backup ) . '/*' ) && false === get_option( 'site_staples_media_lock_30' ), 'cleanup retains only the recovery backup and releases the operation lock' );
+		expect( rename( $backup, $failed_destination ) && $original_hashes[ $failed_destination ] === hash_file( 'sha256', $failed_destination ), 'preserved original can be restored manually' );
+		rmdir( dirname( $backup ) );
+	}
+	image_fixture( $source, 600, 400, 0x00ff00 );
 
 	$image_controls = new CoreExtras\Modules\ImageSizes( array( 'disabled_sizes' => array( 'thumbnail' ) ) ); $image_controls->register();
 	$result = $media->transaction( 30, $source, $target );

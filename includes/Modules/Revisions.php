@@ -64,11 +64,11 @@ final class Revisions {
 	/** One synchronous batch; retry is safe and candidates are revalidated. */
 	public function cleanup( $state ) {
 		if ( ! current_user_can( 'manage_options' ) || $state['limit'] !== $this->settings['limit'] ) {
-			return new \WP_Error( 'changed', __( 'Permissions or the revision limit changed. Preview cleanup again.', 'core-extras' ) );
+			return new \WP_Error( 'changed', __( 'Permissions or the revision limit changed. Preview cleanup again.', 'coreextras' ) );
 		}
 		$lock = 'site_staples_revision_lock_' . get_current_blog_id();
 		if ( ! add_option( $lock, time(), '', false ) ) {
-			return new \WP_Error( 'busy', __( 'Another revision cleanup is running. Wait for it to finish and preview again.', 'core-extras' ) );
+			return new \WP_Error( 'busy', __( 'Another revision cleanup is running. Wait for it to finish and preview again.', 'coreextras' ) );
 		}
 		try {
 			return $this->cleanup_batch( $state );
@@ -86,7 +86,7 @@ final class Revisions {
 				continue;
 			}
 			if ( ! current_user_can( 'delete_post', $parent ) || ! wp_delete_post_revision( $id ) ) {
-				return new \WP_Error( 'delete_failed', __( 'Cleanup stopped because a revision could not be removed. Preview again to see what remains.', 'core-extras' ) );
+				return new \WP_Error( 'delete_failed', __( 'Cleanup stopped because a revision could not be removed. Preview again to see what remains.', 'coreextras' ) );
 			}
 			++$state['deleted'];
 		}
@@ -114,7 +114,7 @@ final class Revisions {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Guard::post() verifies the scoped nonce above.
 		$confirm = isset( $_POST['confirm'] ) && is_string( $_POST['confirm'] ) ? sanitize_text_field( wp_unslash( $_POST['confirm'] ) ) : '';
 		if ( ! $state || ! hash_equals( $state['token'], $token ) || '1' !== $confirm ) {
-			Guard::result( new \WP_Error( 'confirmation', __( 'Preview cleanup and explicitly confirm before removing revisions.', 'core-extras' ) ) );
+			Guard::result( new \WP_Error( 'confirmation', __( 'Preview cleanup and explicitly confirm before removing revisions.', 'coreextras' ) ) );
 		}
 		// Consume the token before mutating data to prevent replay/concurrent submissions.
 		delete_transient( self::transient_key() );

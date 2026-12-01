@@ -22,6 +22,7 @@ class Usage
         $this->subject = $subject;
         $this->count = (int)$count;
     }
+
     /**
      * @param int $by
      */

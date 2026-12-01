@@ -1,5 +1,11 @@
 <?php
 /** Structural accessibility and confirmation-flow checks on rendered admin HTML. */
+
+if ( 'cli' !== PHP_SAPI ) {
+	http_response_code( 404 );
+	exit;
+}
+
 $checks = 0;
 function ui_expect( $condition, $message ) {
 	global $checks;

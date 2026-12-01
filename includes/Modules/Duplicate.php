@@ -29,7 +29,7 @@ final class Duplicate {
 			$actions['core_extras_duplicate'] = sprintf(
 				'<button type="submit" class="button-link" form="core-extras-duplicate-%1$d">%2$s</button>',
 				$post->ID,
-				esc_html__( 'Duplicate as draft', 'core-extras' )
+				esc_html__( 'Duplicate as draft', 'coreextras' )
 			);
 			add_action( 'admin_footer', function () use ( $post ) {
 				echo '<form hidden id="core-extras-duplicate-' . esc_attr( $post->ID ) . '" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" method="post">';
@@ -56,12 +56,12 @@ final class Duplicate {
 	public function duplicate( $source_id ) {
 		$post = get_post( $source_id );
 		if ( ! $this->permitted( $post ) ) {
-			return new \WP_Error( 'forbidden', __( 'You cannot read this source or create this post type.', 'core-extras' ) );
+			return new \WP_Error( 'forbidden', __( 'You cannot read this source or create this post type.', 'coreextras' ) );
 		}
 		$taxonomies = get_object_taxonomies( $post->post_type, 'objects' );
 		foreach ( $taxonomies as $taxonomy ) {
 			if ( ! current_user_can( $taxonomy->cap->assign_terms ) ) {
-				return new \WP_Error( 'terms', __( 'You cannot assign the source taxonomies.', 'core-extras' ) );
+				return new \WP_Error( 'terms', __( 'You cannot assign the source taxonomies.', 'coreextras' ) );
 			}
 		}
 		$data = array(
@@ -69,7 +69,7 @@ final class Duplicate {
 			'post_status'  => 'draft',
 			'post_author'  => get_current_user_id(),
 			/* translators: %s: source post title. */
-			'post_title'   => sprintf( __( '%s (copy)', 'core-extras' ), $post->post_title ),
+			'post_title'   => sprintf( __( '%s (copy)', 'coreextras' ), $post->post_title ),
 			'post_content' => $post->post_content,
 			'post_excerpt' => $post->post_excerpt,
 			'post_parent'  => $post->post_parent,
@@ -99,7 +99,7 @@ final class Duplicate {
 			}
 		} catch ( \Throwable $exception ) {
 			wp_delete_post( $id, true );
-			return new \WP_Error( 'copy_failed', __( 'The draft could not be completely copied. No duplicate was retained.', 'core-extras' ) );
+			return new \WP_Error( 'copy_failed', __( 'The draft could not be completely copied. No duplicate was retained.', 'coreextras' ) );
 		}
 		return $id;
 	}

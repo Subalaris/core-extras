@@ -1,0 +1,28 @@
+Bundled dependency
+==================
+
+CoreExtras bundles **enshrined/svg-sanitize 1.1.1** by Daryll Doyle and contributors,
+licensed GPL-2.0-or-later. Its complete runtime source is in `lib/svg-sanitize/src/`;
+its license and original Composer metadata are in the parent directory.
+
+Upstream: https://github.com/darylldoyle/svg-sanitizer/tree/1.1.1
+
+Files were retrieved from that tag. The bundled namespace is
+`CoreExtras\Vendor\SvgSanitize` to avoid conflicts with other plugins. The
+legacy libxml entity-loader compatibility code was removed because CoreExtras
+requires PHP 8.1 or newer. The parser retains upstream's network restriction
+and DTD protections. The bundle also explicitly casts PCRE error codes to
+integers and documents the DOM element carried by the internal nesting
+exception. `lib/svg-sanitize/SHA256SUMS` records the bundled source hashes.
+The bundle includes the runtime library and omits the scanner CLI.
+
+The plugin applies additional restrictions *outside* the library: 2 MB input
+limit, no DTD/entities or PHP instructions, an SVG namespace/root requirement,
+removal of CSS/animation/foreign namespaces and escaped attribute values, and
+fragment-only links. Some legitimate SVG artwork will lose
+styling or embedded resources; convert that artwork to paths or a raster image.
+
+The release ZIP includes this dependency. Composer is not needed on the WordPress
+server. For updates, retrieve a maintained upstream release, review security
+advisories, reapply namespace isolation, check for legacy libxml calls, regenerate
+checksums, run the security tests and build a new release.

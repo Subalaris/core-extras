@@ -19,6 +19,7 @@ final class Svg {
 		add_filter( 'wp_check_filetype_and_ext', array( $this, 'filetype' ), 99, 5 );
 		add_filter( 'wp_prepare_attachment_for_js', array( $this, 'preview' ), 10, 2 );
 		add_filter( 'wp_handle_upload', array( $this, 'final_upload' ) );
+		add_filter( 'wp_handle_sideload', array( $this, 'final_upload' ) );
 		add_filter( 'image_downsize', array( $this, 'downsize' ), 10, 2 );
 	}
 
@@ -71,23 +72,29 @@ final class Svg {
 	}
 
 	private static function error() {
-		return new \WP_Error( 'unsafe_svg', __( 'This SVG could not be safely sanitized. Use a valid SVG with an SVG namespace, no DTD/entities, and a maximum size of 2 MB.', 'core-extras' ) );
+		return new \WP_Error( 'unsafe_svg', __( 'This SVG could not be safely sanitized. Use a valid SVG with an SVG namespace, no DTD/entities, and a maximum size of 2 MB.', 'coreextras' ) );
 	}
 
-	/** Validate and rewrite the temporary upload before WordPress moves it. */
-	private function clean_file( $path ) {
-		if ( ! $this->allowed() || ! is_file( $path ) || filesize( $path ) > self::MAX_BYTES ) {
+	/** Inspect local SVG bytes without changing the source file. */
+	private function sanitized_contents( $path ) {
+		if ( ! $this->allowed() || ! is_string( $path ) || wp_is_stream( $path ) || ! is_file( $path ) || is_link( $path ) || filesize( $path ) > self::MAX_BYTES ) {
 			return false;
 		}
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local upload only.
 		$clean = self::sanitize( file_get_contents( $path ) );
+		return is_wp_error( $clean ) ? false : $clean;
+	}
+
+	/** Rewrite only during upload/sideload lifecycle hooks, never MIME inspection. */
+	private function clean_file( $path ) {
+		$clean = $this->sanitized_contents( $path );
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Temporary local upload only.
-		return ! is_wp_error( $clean ) && false !== file_put_contents( $path, $clean, LOCK_EX );
+		return false !== $clean && strlen( $clean ) === file_put_contents( $path, $clean, LOCK_EX );
 	}
 
 	public function prefilter( $file ) {
 		if ( 'svg' === strtolower( pathinfo( $file['name'], PATHINFO_EXTENSION ) ) && ! $this->clean_file( $file['tmp_name'] ) ) {
-			$file['error'] = __( 'SVG upload denied: check your role and provide a safely sanitizable SVG under 2 MB.', 'core-extras' );
+			$file['error'] = __( 'SVG upload denied: check your role and provide a safely sanitizable SVG under 2 MB.', 'coreextras' );
 		}
 		return $file;
 	}
@@ -98,7 +105,7 @@ final class Svg {
 		}
 		$allowed = $mimes ?? get_allowed_mime_types();
 		$expected = wp_check_filetype( $filename, $allowed );
-		if ( 'image/svg+xml' === $expected['type'] && $this->clean_file( $file ) ) {
+		if ( 'image/svg+xml' === $expected['type'] && false !== $this->sanitized_contents( $file ) ) {
 			return array( 'ext' => 'svg', 'type' => 'image/svg+xml', 'proper_filename' => false );
 		}
 		return array( 'ext' => false, 'type' => false, 'proper_filename' => false );
@@ -108,7 +115,7 @@ final class Svg {
 	public function final_upload( $upload ) {
 		if ( ! empty( $upload['file'] ) && 'svg' === strtolower( pathinfo( $upload['file'], PATHINFO_EXTENSION ) ) && ( ! in_array( 'image/svg+xml', get_allowed_mime_types(), true ) || ! $this->clean_file( $upload['file'] ) ) ) {
 			wp_delete_file( $upload['file'] );
-			return array( 'error' => __( 'SVG upload rejected: role, MIME policy, or sanitization failed.', 'core-extras' ) );
+			return array( 'error' => __( 'SVG upload rejected: role, MIME policy, or sanitization failed.', 'coreextras' ) );
 		}
 		return $upload;
 	}

@@ -15,6 +15,7 @@ class XPath extends \DOMXPath
         parent::__construct($doc);
         $this->handleDefaultNamespace();
     }
+
     /**
      * @param string $nodeName
      * @return string
@@ -30,6 +31,7 @@ class XPath extends \DOMXPath
     protected function handleDefaultNamespace()
     {
         $rootElements = $this->getRootElements();
+
         if (count($rootElements) !== 1) {
             throw new \LogicException(
                 sprintf('Got %d svg elements, expected exactly one', count($rootElements)),
@@ -42,19 +44,20 @@ class XPath extends \DOMXPath
             $this->registerNamespace(self::DEFAULT_NAMESPACE_PREFIX, $this->defaultNamespaceURI);
         }
     }
+
     /**
      * @return \DOMElement[]
      */
     protected function getRootElements()
     {
+        // Only `<svg>` elements directly under the document count, so look at its
+        // children. Walking getElementsByTagName('svg') visited every `<svg>` in
+        // the document, and before PHP 8.3 each step searched it again.
         $rootElements = [];
-        $elements = $this->document->getElementsByTagName('svg');
-        /** @var \DOMElement $element */
-        foreach ($elements as $element) {
-            if ($element->parentNode !== $this->document) {
-                continue;
+        foreach ($this->document->childNodes as $node) {
+            if ($node instanceof \DOMElement && $node->tagName === 'svg') {
+                $rootElements[] = $node;
             }
-            $rootElements[] = $element;
         }
         return $rootElements;
     }

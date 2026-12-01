@@ -7,7 +7,7 @@ final class Guard {
 	/** All state-changing actions are POST requests with a scoped nonce. */
 	public static function post( $nonce_action, $capability = 'manage_options' ) {
 		if ( ! current_user_can( $capability ) || 'POST' !== sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) {
-			wp_die( esc_html__( 'You are not allowed to perform this action.', 'core-extras' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'You are not allowed to perform this action.', 'coreextras' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( $nonce_action, $nonce_action . '_nonce' );
 	}
@@ -20,7 +20,7 @@ final class Guard {
 	/** Render errors without exposing server paths or raw exception messages. */
 	public static function result( $result ) {
 		if ( is_wp_error( $result ) ) {
-			wp_die( esc_html( $result->get_error_message() ), esc_html__( 'CoreExtras', 'core-extras' ), array( 'back_link' => true ) );
+			wp_die( esc_html( $result->get_error_message() ), esc_html__( 'CoreExtras', 'coreextras' ), array( 'back_link' => true ) );
 		}
 		return $result;
 	}

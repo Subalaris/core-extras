@@ -1,5 +1,11 @@
 <?php
 /** Lint every first-party and bundled PHP file. */
+
+if ( 'cli' !== PHP_SAPI ) {
+	http_response_code( 404 );
+	exit;
+}
+
 $iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( dirname( __DIR__ ), FilesystemIterator::SKIP_DOTS ) );
 $count = 0;
 foreach ( $iterator as $file ) {

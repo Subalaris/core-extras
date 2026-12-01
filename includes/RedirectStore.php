@@ -49,7 +49,7 @@ final class RedirectStore {
 	}
 
 	private static function busy_error() {
-		return new \WP_Error( 'busy', __( 'Another settings update is running. Wait a moment and try again.', 'core-extras' ) );
+		return new \WP_Error( 'busy', __( 'Another settings update is running. Wait a moment and try again.', 'coreextras' ) );
 	}
 
 	public static function owns_lock() {
@@ -127,7 +127,7 @@ final class RedirectStore {
 	}
 
 	public static function save_error() {
-		return new \WP_Error( 'save', __( 'Redirects could not be saved. The previous rules remain active. Try again.', 'core-extras' ) );
+		return new \WP_Error( 'save', __( 'Redirects could not be saved. The previous rules remain active. Try again.', 'coreextras' ) );
 	}
 
 	/** Retire snapshots after a grace period so requests already in flight can finish. */

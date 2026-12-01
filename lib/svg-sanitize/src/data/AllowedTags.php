@@ -22,6 +22,7 @@ class AllowedTags implements TagInterface
             'font',
             'image',
             'style',
+
             // SVG
             'svg',
             'altglyph',
@@ -65,6 +66,7 @@ class AllowedTags implements TagInterface
             'use',
             'view',
             'vkern',
+
             // SVG Filters
             'feBlend',
             'feColorMatrix',
@@ -89,6 +91,7 @@ class AllowedTags implements TagInterface
             'feSpotLight',
             'feTile',
             'feTurbulence',
+
             //text
             '#text'
         );

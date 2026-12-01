@@ -24,8 +24,8 @@ final class Maintenance {
 
 	/** Plain text configuration is escaped here, never interpreted as HTML. */
 	public function html() {
-		$title = $this->settings['title'] ?: __( 'Temporarily unavailable', 'core-extras' );
-		$message = $this->settings['message'] ?: __( 'We are making improvements. Please check back soon.', 'core-extras' );
+		$title = $this->settings['title'] ?: __( 'Temporarily unavailable', 'coreextras' );
+		$message = $this->settings['message'] ?: __( 'We are making improvements. Please check back soon.', 'coreextras' );
 		return '<h1>' . esc_html( $title ) . '</h1><p>' . nl2br( esc_html( $message ) ) . '</p>';
 	}
 
@@ -66,7 +66,7 @@ final class Maintenance {
 		}
 		$canvas = dirname( __DIR__ ) . '/templates/maintenance-page.php';
 		if ( ! is_file( $canvas ) ) {
-			wp_die( $this->html(), esc_html__( 'Maintenance', 'core-extras' ), array( 'response' => 503 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- html() escapes all configurable text.
+			wp_die( $this->html(), esc_html__( 'Maintenance', 'coreextras' ), array( 'response' => 503 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- html() escapes all configurable text.
 		}
 		// The canvas includes its own viewport metadata for both classic and block themes.
 		remove_action( 'wp_head', '_block_template_viewport_meta_tag', 0 );
@@ -86,7 +86,7 @@ final class Maintenance {
 			return;
 		}
 		// wp_die provides WordPress's accessible standalone page with HTTP 503.
-		wp_die( $this->html(), esc_html__( 'Maintenance', 'core-extras' ), array( 'response' => 503 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- html() escapes all configurable text.
+		wp_die( $this->html(), esc_html__( 'Maintenance', 'coreextras' ), array( 'response' => 503 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- html() escapes all configurable text.
 	}
 
 	public function rest( $result, $server, $request ) {
@@ -97,12 +97,12 @@ final class Maintenance {
 		if ( ! headers_sent() ) {
 			header( 'Retry-After: 3600' );
 		}
-		return new \WP_Error( 'core_extras_maintenance', __( 'This site is temporarily unavailable for maintenance.', 'core-extras' ), array( 'status' => 503 ) );
+		return new \WP_Error( 'core_extras_maintenance', __( 'This site is temporarily unavailable for maintenance.', 'coreextras' ), array( 'status' => 503 ) );
 	}
 
 	public function toolbar( $bar ) {
 		if ( current_user_can( 'manage_options' ) ) {
-			$bar->add_node( array( 'id' => 'core-extras-maintenance', 'title' => __( 'Maintenance mode is on', 'core-extras' ), 'href' => admin_url( 'options-general.php?page=core-extras' ) . '#core-extras-group-site' ) );
+			$bar->add_node( array( 'id' => 'core-extras-maintenance', 'title' => __( 'Maintenance mode is on', 'coreextras' ), 'href' => admin_url( 'options-general.php?page=core-extras' ) . '#core-extras-group-site' ) );
 		}
 	}
 }

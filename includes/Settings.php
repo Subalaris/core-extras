@@ -58,11 +58,11 @@ final class Settings {
 	}
 
 	public static function widget_labels() {
-		return array( 'dashboard_primary' => __( 'WordPress events and news', 'core-extras' ), 'dashboard_quick_press' => __( 'Quick draft', 'core-extras' ), 'dashboard_activity' => __( 'Activity', 'core-extras' ), 'dashboard_right_now' => __( 'At a glance', 'core-extras' ), 'dashboard_site_health' => __( 'Site health status', 'core-extras' ) );
+		return array( 'dashboard_primary' => __( 'WordPress events and news', 'coreextras' ), 'dashboard_quick_press' => __( 'Quick draft', 'coreextras' ), 'dashboard_activity' => __( 'Activity', 'coreextras' ), 'dashboard_right_now' => __( 'At a glance', 'coreextras' ), 'dashboard_site_health' => __( 'Site health status', 'coreextras' ) );
 	}
 
 	public static function toolbar_labels() {
-		return array( 'wp-logo' => __( 'WordPress menu', 'core-extras' ), 'updates' => __( 'Updates indicator', 'core-extras' ), 'comments' => __( 'Comments', 'core-extras' ), 'new-content' => __( 'New content menu', 'core-extras' ), 'customize' => __( 'Customize', 'core-extras' ), 'search' => __( 'Search', 'core-extras' ) );
+		return array( 'wp-logo' => __( 'WordPress menu', 'coreextras' ), 'updates' => __( 'Updates indicator', 'coreextras' ), 'comments' => __( 'Comments', 'coreextras' ), 'new-content' => __( 'New content menu', 'coreextras' ), 'customize' => __( 'Customize', 'coreextras' ), 'search' => __( 'Search', 'coreextras' ) );
 	}
 
 	/** Unfiltered registry for configuration, including sizes disabled by this plugin. */
@@ -112,7 +112,7 @@ final class Settings {
 		}
 		if ( ! RedirectStore::owns_lock() ) {
 			RedirectStore::retire( $storage['redirects']['rules'] );
-			add_settings_error( self::OPTION, 'busy', __( 'The settings update timed out. Try saving again.', 'core-extras' ) );
+			add_settings_error( self::OPTION, 'busy', __( 'The settings update timed out. Try saving again.', 'coreextras' ) );
 			return get_option( self::OPTION, self::defaults() );
 		}
 		self::$prepared = $storage;
@@ -138,7 +138,7 @@ final class Settings {
 		}
 		try {
 			if ( null !== $expected && $expected !== self::get() ) {
-				return new \WP_Error( 'stale', __( 'Settings changed in another tab. Reload the rules or preview the import again before saving.', 'core-extras' ) );
+				return new \WP_Error( 'stale', __( 'Settings changed in another tab. Reload the rules or preview the import again before saving.', 'coreextras' ) );
 			}
 			$valid = self::validate( $settings );
 			if ( is_wp_error( $valid ) ) {
@@ -190,7 +190,7 @@ final class Settings {
 	public static function validate( $input, $check_registered = true ) {
 		$defaults = self::defaults();
 		if ( ! is_array( $input ) || array_diff_key( $input, $defaults ) || array_diff_key( $defaults, $input ) ) {
-			return new \WP_Error( 'schema', __( 'Settings must contain exactly the documented configuration keys.', 'core-extras' ) );
+			return new \WP_Error( 'schema', __( 'Settings must contain exactly the documented configuration keys.', 'coreextras' ) );
 		}
 		foreach ( $defaults as $key => $value ) {
 			if ( 'uninstall' === $key ) {
@@ -246,7 +246,7 @@ final class Settings {
 		}
 		$page_id = $input['maintenance']['page_id'];
 		if ( ! is_int( $page_id ) || $page_id < 0 || ( $check_registered && $page_id > 0 && ! self::maintenance_page( $page_id ) ) ) {
-			return new \WP_Error( 'maintenance_page', __( 'Choose a published page without a password, or use the default maintenance message.', 'core-extras' ) );
+			return new \WP_Error( 'maintenance_page', __( 'Choose a published page without a password, or use the default maintenance message.', 'coreextras' ) );
 		}
 		$rules = $input['redirects']['rules'];
 		if ( array() !== $rules && is_wp_error( RedirectRules::validate_rules( $rules, $check_registered ) ) ) {
@@ -258,7 +258,7 @@ final class Settings {
 	/** Friendly schema error. */
 	private static function invalid( $key ) {
 		/* translators: %s: configuration section. */
-		return new \WP_Error( 'schema', sprintf( __( 'Invalid values in %s. Check field types, selected roles and post types, allowed items, text lengths, and the revision limit (0–1000).', 'core-extras' ), $key ) );
+		return new \WP_Error( 'schema', sprintf( __( 'Invalid values in %s. Check field types, selected roles and post types, allowed items, text lengths, and the revision limit (0–1000).', 'coreextras' ), $key ) );
 	}
 
 	/** Convert browser form values, then use the same strict schema. */

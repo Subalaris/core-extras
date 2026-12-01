@@ -26,13 +26,13 @@ final class Columns {
 
 	public function columns( $columns ) {
 		if ( $this->settings['show_id'] ) {
-			$columns['core_extras_id'] = __( 'ID', 'core-extras' );
+			$columns['core_extras_id'] = __( 'ID', 'coreextras' );
 		}
 		if ( $this->settings['show_thumbnail'] ) {
-			$columns['core_extras_thumbnail'] = __( 'Featured image', 'core-extras' );
+			$columns['core_extras_thumbnail'] = __( 'Featured image', 'coreextras' );
 		}
 		if ( $this->settings['show_modified'] ) {
-			$columns['core_extras_modified'] = __( 'Last modified', 'core-extras' );
+			$columns['core_extras_modified'] = __( 'Last modified', 'coreextras' );
 		}
 		return $columns;
 	}
@@ -50,7 +50,7 @@ final class Columns {
 			case 'core_extras_thumbnail':
 				if ( $this->settings['show_thumbnail'] ) {
 					$image = get_the_post_thumbnail( $id, array( 50, 50 ), array( 'alt' => '', 'loading' => 'lazy' ) );
-					echo $image ?: esc_html__( 'No featured image', 'core-extras' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Core-generated image markup.
+					echo $image ?: esc_html__( 'No featured image', 'coreextras' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Core-generated image markup.
 				}
 				break;
 			case 'core_extras_modified':

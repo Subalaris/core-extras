@@ -1,4 +1,4 @@
-# CoreExtras 1.3.2
+# CoreExtras 1.3.5
 
 A lightweight WordPress plugin with eleven practical, independently enabled modules.
 Every module starts disabled and registers its functionality only when enabled.
@@ -13,14 +13,16 @@ snapshots are retired by one-time WordPress cron jobs, with admin cleanup as a f
   raster format for media replacement. PHP Zip is needed only to build the ZIP.
 - Standard local WordPress uploads storage for media replacement.
 
-When using the source repository, run `php tools/package.php` to build the
-installable ZIP; generated archives are excluded from Git.
+Run `php tools/package.php` from the source repository. The script checks the
+release version and bundled sanitizer checksums, lints the PHP it ships, and
+verifies the finished archive. It writes the installable
+`dist/coreextras-1.3.5.zip` and an accompanying `.sha256` checksum.
 
-Upload `dist/core-extras-1.3.2.zip` through **Plugins → Add New → Upload Plugin**,
-install, and activate. The ZIP contains the `core-extras/` plugin folder, including
-the sanitizer. Alternatively copy the source folder into `wp-content/plugins/`.
-No Composer installation is required on the server. Enable the desired modules
-and save. Settings and content are preserved on activation and deactivation.
+Upload the ZIP through **Plugins → Add New → Upload Plugin** and activate
+CoreExtras. For manual installation, extract the ZIP and copy its `coreextras/`
+folder into `wp-content/plugins/`. The ZIP includes the sanitizer, so the server
+does not need Composer. Enable the desired modules and save. Settings and content
+are preserved on activation and deactivation.
 
 ## Configuration and workflows
 
@@ -53,7 +55,7 @@ integration; this is not an access-control layer for previously public comments.
 
 Administrators with `manage_options` and `upload_files` are allowed by default.
 Additional selected roles must already have `upload_files`; this feature grants
-no capabilities. SVGs pass through bundled **enshrined/svg-sanitize 1.0.0** and an
+no capabilities. SVGs pass through bundled **enshrined/svg-sanitize 1.1.1** and an
 additional restrictive SVG policy. Files that cannot be parsed/sanitized, exceed
 2 MB, contain DTD/entities or lack an SVG namespace are rejected. CSS, animation and external
 resources are removed, so some artwork changes appearance. SVGZ is not supported.
@@ -61,10 +63,11 @@ resources are removed, so some artwork changes appearance. SVGZ is not supported
 The normal WordPress upload size, extension and MIME allowlist checks remain in
 place. The module never enables unrestricted uploads. Its MIME correction only
 applies to validated SVG bytes for an allowed user and allowed MIME mapping,
-including custom upload action names. Media Library previews use the sanitized
+including custom upload action names. MIME inspection is read-only; sanitization
+writes occur only during upload and sideload processing. Media Library previews use the sanitized
 file with a 300 × 150 presentation box; vector dimensions are not rewritten.
 Disabling prevents further SVG uploads but does not delete previously uploaded
-SVGs. See [THIRD-PARTY.md](THIRD-PARTY.md) for source, licensing and maintenance.
+SVGs. See [THIRD-PARTY.txt](THIRD-PARTY.txt) for source, licensing and maintenance.
 
 ### Duplicate posts and pages
 
@@ -95,7 +98,10 @@ Fileinfo, image headers and image decoding.
 The original attachment ID, attached path and main public URL stay unchanged.
 Images and registered thumbnails are prepared in a random staging directory;
 overwritten files are backed up and metadata is committed after file generation.
-Handled generation, file or metadata failures roll back the changes. Obsolete
+Handled generation, file or metadata failures attempt to roll back the changes.
+If a file cannot be restored, its original backup is retained in the hidden
+staging directory and the operation reports incomplete recovery. A site
+administrator must restore those backups before retrying. Obsolete
 registered thumbnails are removed only after success. Previous editor backup
 metadata is cleared after success. Historical unreferenced editor backups are
 not swept. Big-image auto-scaling is not applied, preserving the main filename.
@@ -287,7 +293,7 @@ Dates use the site's date/time format. Disable the module to remove its columns.
 
 ## Architecture and development
 
-`core-extras.php` registers lifecycle hooks and a small namespace autoloader.
+`coreextras.php` registers lifecycle hooks and a small namespace autoloader.
 `includes/Plugin.php` conditionally instantiates enabled modules. Disabled modules
 and their dependencies are not loaded. `includes/Settings.php` owns the exact
 schema and Settings API sanitization. `includes/Admin.php` renders feature cards
@@ -332,10 +338,12 @@ against an isolated SQLite database. It never bootstraps or alters your site's D
 isolated option doubles; the browser suite uses the production editor with a
 simulated AJAX transport.
 See [docs/VERIFICATION-1.1.md](docs/VERIFICATION-1.1.md) for actual results and remaining
-live-site checks. Tests and development dependencies are excluded from the ZIP. Run WordPress
-Plugin Check against the release ZIP, rather than the source checkout: the
-checkout intentionally contains CLI tests, packaging tools and coding-standard
-configuration. Dependency attribution ships as `THIRD-PARTY.txt` in the ZIP.
+live-site checks. To run WordPress Plugin Check, install the ZIP on a test site
+and select the installed CoreExtras plugin. The release contains the runtime
+files and dependency attribution. The repository also contains CLI tests,
+packaging tools and coding-standard configuration for development.
+When adding a runtime file, include it in the release file list in
+`tools/package.php`.
 
 ## Upgrading from an earlier name
 
@@ -375,4 +383,4 @@ object cache may remain until its TTL elapses.
 
 ## License
 
-GPL-2.0-or-later; see LICENSE and THIRD-PARTY.md.
+GPL-2.0-or-later; see LICENSE and THIRD-PARTY.txt.

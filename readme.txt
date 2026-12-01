@@ -4,7 +4,7 @@ Tags: utilities, comments, svg, duplicate, revisions
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.3.2
+Stable tag: 1.3.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ limit revisions, and import/export configuration. Also control image sizes, add 
 redirects, show a maintenance page, clean up admin presentation by role and add
 useful content columns. Settings → CoreExtras.
 
-Bundled dependency: enshrined/svg-sanitize 1.0.0 (GPL-2.0-or-later). PHP DOM and
+Bundled dependency: enshrined/svg-sanitize 1.1.1 (GPL-2.0-or-later). PHP DOM and
 Fileinfo are required for SVGs. GD/Imagick format support is needed for replacement.
 No telemetry, external services or runtime Composer installation.
 
@@ -49,10 +49,23 @@ uninstall honors each site's individual configuration-removal choice.
 
 == Changelog ==
 
+= 1.3.5 =
+* Address Plugin Check findings on the SVG sanitizer's internal exceptions.
+
+= 1.3.4 =
+* Update the bundled SVG sanitizer and remove deprecated libxml calls.
+* Use the image API loaded by WordPress for media replacement.
+
+= 1.3.3 =
+* Match the WordPress.org assigned coreextras slug and text domain.
+* Keep SVG MIME checks read-only; sanitize only during uploads and sideloads.
+* Preserve original media backups and report incomplete recovery if rollback fails.
+
 = 1.3.2 =
 * Renamed to CoreExtras with the core-extras slug and text domain.
 * Preserved existing settings and redirects; older settings exports remain supported.
-= 1.3.2 =
+
+= 1.3.1 =
 * Automatically hide theme menus, headers and footers on custom maintenance pages.
 * Keep content filters and WordPress asset hooks for page styles and scripts.
 

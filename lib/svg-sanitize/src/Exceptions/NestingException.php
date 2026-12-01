@@ -9,6 +9,7 @@ class NestingException extends \Exception
      * @var \DOMElement
      */
     protected $element;
+
     /**
      * NestingException constructor.
      *
@@ -22,6 +23,7 @@ class NestingException extends \Exception
         $this->element = $element;
         parent::__construct($message, $code, $previous);
     }
+
     /**
      * Get the element that caused the exception.
      *

@@ -62,7 +62,7 @@ final class Comments {
 	}
 
 	private function error() {
-		return new \WP_Error( 'core_extras_comments_closed', __( 'Comments and pings are disabled for this content.', 'core-extras' ), array( 'status' => 403 ) );
+		return new \WP_Error( 'core_extras_comments_closed', __( 'Comments and pings are disabled for this content.', 'coreextras' ), array( 'status' => 403 ) );
 	}
 
 	public function supports() {
@@ -118,7 +118,7 @@ final class Comments {
 	public function feed() {
 		if ( is_comment_feed() && ( 'all' === $this->settings['scope'] || ( is_singular() && $this->affected( get_queried_object_id() ) ) ) ) {
 			status_header( 403 );
-			wp_die( esc_html__( 'Comment feeds are disabled.', 'core-extras' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'Comment feeds are disabled.', 'coreextras' ), '', array( 'response' => 403 ) );
 		}
 	}
 }

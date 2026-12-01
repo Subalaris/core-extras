@@ -1,5 +1,5 @@
 {
-  "name": "core-extras/core-extras",
+  "name": "coreextras/coreextras",
   "description": "Small, opt-in WordPress utilities.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",
@@ -7,7 +7,7 @@
     "php": ">=8.1",
     "ext-dom": "*",
     "ext-fileinfo": "*",
-    "enshrined/svg-sanitize": "^1.0"
+    "enshrined/svg-sanitize": "^1.1.1"
   },
   "require-dev": {
     "squizlabs/php_codesniffer": "^3.13",

@@ -4,6 +4,12 @@
  * editor; in-memory options/posts/permissions replace the database and session.
  * No existing WordPress installation data is read or changed.
  */
+
+if ( 'cli' !== PHP_SAPI ) {
+	http_response_code( 404 );
+	exit;
+}
+
 $root = getenv( 'WP_ROOT' ) ?: dirname( __DIR__, 4 );
 if ( ! is_file( $root . '/wp-includes/plugin.php' ) ) {
 	fwrite( STDERR, "Set WP_ROOT to an unpacked WordPress installation.\n" );
@@ -49,7 +55,7 @@ load_core_functions( ABSPATH . WPINC . '/functions.php', array( 'wp_check_filety
 load_core_functions( ABSPATH . WPINC . '/formatting.php', array( 'wp_slash', 'wp_unslash', 'trailingslashit', 'untrailingslashit', 'wp_basename', 'sanitize_key', 'stripslashes_deep', 'stripslashes_from_strings_only', 'map_deep', 'wp_strip_all_tags' ) );
 $GLOBALS['wp_plugin_paths'] = array();
 load_core_functions( ABSPATH . WPINC . '/load.php', array( 'absint', 'wp_convert_hr_to_bytes' ) );
-require dirname( __DIR__ ) . '/core-extras.php';
+require dirname( __DIR__ ) . '/coreextras.php';
 
 $GLOBALS['test_options'] = array( 'thumbnail_size_w' => 150, 'thumbnail_size_h' => 150, 'thumbnail_crop' => true );
 $GLOBALS['test_posts'] = array();

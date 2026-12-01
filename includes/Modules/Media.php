@@ -19,14 +19,14 @@ final class Media {
 
 	public function metabox( $post ) {
 		if ( current_user_can( 'upload_files' ) && current_user_can( 'edit_post', $post->ID ) ) {
-			add_meta_box( 'core-extras-replace', __( 'Replace file', 'core-extras' ), array( $this, 'box' ), 'attachment', 'side' );
+			add_meta_box( 'core-extras-replace', __( 'Replace file', 'coreextras' ), array( $this, 'box' ), 'attachment', 'side' );
 		}
 	}
 
 	public function box( $post ) {
-		echo '<p>' . esc_html__( 'Replace this JPEG, PNG, GIF, WebP or AVIF with the same file type and extension. The attachment ID and public URL stay the same. Image dimensions may change; cached copies may take time to refresh.', 'core-extras' ) . '</p>';
-		echo '<p><label for="core-extras-file">' . esc_html__( 'Replacement file', 'core-extras' ) . '</label><br><input id="core-extras-file" form="core-extras-replace-form" type="file" name="replacement" required accept="image/jpeg,image/png,image/gif,image/webp,image/avif"></p>';
-		echo '<p><button type="submit" class="button" form="core-extras-replace-form">' . esc_html__( 'Replace file', 'core-extras' ) . '</button></p>';
+		echo '<p>' . esc_html__( 'Replace this JPEG, PNG, GIF, WebP or AVIF with the same file type and extension. The attachment ID and public URL stay the same. Image dimensions may change; cached copies may take time to refresh.', 'coreextras' ) . '</p>';
+		echo '<p><label for="core-extras-file">' . esc_html__( 'Replacement file', 'coreextras' ) . '</label><br><input id="core-extras-file" form="core-extras-replace-form" type="file" name="replacement" required accept="image/jpeg,image/png,image/gif,image/webp,image/avif"></p>';
+		echo '<p><button type="submit" class="button" form="core-extras-replace-form">' . esc_html__( 'Replace file', 'coreextras' ) . '</button></p>';
 	}
 
 	/** Keep the upload separate from WordPress’s existing attachment edit form. */
@@ -45,7 +45,7 @@ final class Media {
 		$screen = get_current_screen();
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only notice flag; no state change.
 		if ( $screen && 'attachment' === $screen->id && isset( $_GET['core_extras_replaced'] ) ) {
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'File replaced. Image dimensions may have changed. Cached copies may take time to refresh.', 'core-extras' ) . '</p></div>';
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'File replaced. Image dimensions may have changed. Cached copies may take time to refresh.', 'coreextras' ) . '</p></div>';
 		}
 	}
 
@@ -73,12 +73,12 @@ final class Media {
 
 	private static function error( $code = 'replace' ) {
 		$messages = array(
-			'upload' => __( 'No valid replacement upload was received.', 'core-extras' ),
-			'type' => __( 'Use a valid supported image with exactly the original MIME type and extension, within the upload size limit.', 'core-extras' ),
-			'permission' => __( 'You cannot replace this attachment.', 'core-extras' ),
-			'path' => __( 'Replacement requires writable local files inside this site’s uploads directory. Remote storage and symbolic links are not supported.', 'core-extras' ),
-			'busy' => __( 'This attachment is already being replaced. Try again shortly.', 'core-extras' ),
-			'replace' => __( 'Replacement failed. The original file and attachment data were retained.', 'core-extras' ),
+			'upload' => __( 'No valid replacement upload was received.', 'coreextras' ),
+			'type' => __( 'Use a valid supported image with exactly the original MIME type and extension, within the upload size limit.', 'coreextras' ),
+			'permission' => __( 'You cannot replace this attachment.', 'coreextras' ),
+			'path' => __( 'Replacement requires writable local files inside this site’s uploads directory. Remote storage and symbolic links are not supported.', 'coreextras' ),
+			'busy' => __( 'This attachment is already being replaced. Try again shortly.', 'coreextras' ),
+			'replace' => __( 'Replacement failed. The original file and attachment data were retained.', 'coreextras' ),
 		);
 		return new \WP_Error( 'core_extras_media_' . $code, $messages[ $code ] );
 	}
@@ -122,6 +122,7 @@ final class Media {
 		$backup_sizes = get_post_meta( $id, '_wp_attachment_backup_sizes', true );
 		$committed = array();
 		$backups = array();
+		$recovery = array();
 		$success = false;
 		try {
 			if ( ! wp_mkdir_p( $stage ) || ! copy( $source, $stage . '/' . basename( $target ) ) ) {
@@ -164,8 +165,17 @@ final class Media {
 		} catch ( \Throwable $exception ) {
 			foreach ( array_reverse( $committed ) as $destination ) {
 				if ( isset( $backups[ $destination ] ) ) {
-					// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Atomic local rename is required for the commit and rollback boundary.
-					rename( $backups[ $destination ], $destination );
+					$restored = false;
+					try {
+						// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Atomic local rename is required for the commit and rollback boundary.
+						$restored = rename( $backups[ $destination ], $destination );
+					} catch ( \Throwable $restore_exception ) {
+						// An error handler may turn a filesystem warning into an exception.
+						$restored = false;
+					}
+					if ( ! $restored ) {
+						$recovery[ $destination ] = $backups[ $destination ];
+					}
 				} else {
 					wp_delete_file( $destination );
 				}
@@ -180,13 +190,22 @@ final class Media {
 			}
 		} finally {
 			foreach ( glob( $stage . '/*' ) ?: array() as $path ) {
-				wp_delete_file( $path );
+				if ( ! in_array( $path, $recovery, true ) ) {
+					wp_delete_file( $path );
+				}
 			}
-			if ( is_dir( $stage ) ) {
+			if ( ! $recovery && is_dir( $stage ) ) {
 				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Remove only the empty local staging directory created by this transaction.
 				rmdir( $stage );
 			}
 			delete_option( $lock_key );
+		}
+		if ( $recovery ) {
+			return new \WP_Error(
+				'core_extras_media_recovery',
+				__( 'Replacement failed and automatic recovery was incomplete. Original file backups were preserved in a hidden .core-extras-* folder beside the attachment. Ask a site administrator to restore them before retrying.', 'coreextras' ),
+				array( 'recovery_files' => $recovery )
+			);
 		}
 		if ( $success ) {
 			// Remove obsolete derivatives only after the commit and only from this directory.
@@ -232,7 +251,6 @@ final class Media {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- ID scopes the nonce verified by Guard::post() immediately below; no mutation before verification.
 		$id = isset( $_POST['attachment_id'] ) ? absint( $_POST['attachment_id'] ) : 0;
 		Guard::post( 'core_extras_replace_' . $id, 'upload_files' );
-		require_once ABSPATH . 'wp-admin/includes/image.php';
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- Guard::post() verifies the nonce above; validated as bytes and MIME by replace().
 		Guard::result( $this->replace( $id, $_FILES['replacement'] ?? array() ) );
 		wp_safe_redirect( add_query_arg( 'core_extras_replaced', '1', get_edit_post_link( $id, 'raw' ) ) );
