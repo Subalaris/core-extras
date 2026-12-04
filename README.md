@@ -1,4 +1,4 @@
-# CoreExtras 1.3.5
+# CoreExtras 1.3.6
 
 A lightweight WordPress plugin with eleven practical, independently enabled modules.
 Every module starts disabled and registers its functionality only when enabled.
@@ -16,7 +16,7 @@ snapshots are retired by one-time WordPress cron jobs, with admin cleanup as a f
 Run `php tools/package.php` from the source repository. The script checks the
 release version and bundled sanitizer checksums, lints the PHP it ships, and
 verifies the finished archive. It writes the installable
-`dist/coreextras-1.3.5.zip` and an accompanying `.sha256` checksum.
+`dist/coreextras-1.3.6.zip` and an accompanying `.sha256` checksum.
 
 Upload the ZIP through **Plugins → Add New → Upload Plugin** and activate
 CoreExtras. For manual installation, extract the ZIP and copy its `coreextras/`

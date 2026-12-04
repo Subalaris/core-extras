@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.6 — 2026-12-03
+
+- Enqueue the custom maintenance page styles through WordPress.
+- Exclude the SVG sanitizer checksum manifest from the release ZIP while verifying
+  the bundled files during packaging.
+
 ## 1.3.5 — 2026-12-01
 
 - Address Plugin Check findings on the SVG sanitizer's internal exceptions.

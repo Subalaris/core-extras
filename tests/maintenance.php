@@ -1,6 +1,7 @@
 <?php
 /** Maintenance page selection, privacy boundaries, old settings and template-pipeline regressions. */
 require __DIR__ . '/bootstrap.php';
+require ABSPATH . WPINC . '/script-loader.php';
 
 use CoreExtras\Settings;
 use CoreExtras\Modules\Maintenance;
@@ -40,11 +41,16 @@ function the_content() { echo apply_filters('the_content',$GLOBALS['post']->post
 function language_attributes() { echo 'lang="en"'; }
 function bloginfo( $key ) { echo 'UTF-8'; }
 function body_class( $classes ) { echo 'class="'.htmlspecialchars(implode(' ',$classes),ENT_QUOTES).'"'; }
-function wp_head() { echo '<style id="maintenance-assets">.page-design{color:purple}</style>'; $GLOBALS['test_content_before_head']=!empty($GLOBALS['test_content_assets']); }
+function wp_head() { $GLOBALS['test_content_before_head']=!empty($GLOBALS['test_content_assets']); do_action('wp_head'); }
 function wp_body_open() { echo '<!-- body-open hook -->'; }
 function wp_footer() { echo '<script id="maintenance-script">window.pageScriptLoaded=true;</script>'; }
 function get_header() { throw new RuntimeException('Theme header must not be loaded'); }
 function get_footer() { throw new RuntimeException('Theme footer must not be loaded'); }
+
+add_action( 'wp_head', 'wp_enqueue_scripts', 1 );
+add_action( 'wp_head', static function () {
+	echo '<style id="maintenance-assets">.page-design{color:purple}</style>';
+} );
 
 try {
 	maintenance_fixture(321);
@@ -114,6 +120,13 @@ try {
 	maintenance_expect(str_contains($canvas_html,'<header>Coming soon</header>') && str_contains($canvas_html,'<footer>Contact our team</footer>'),'intentional page content is preserved rather than hiding every header and footer element with CSS');
 	maintenance_expect(str_contains($canvas_html,'maintenance-assets') && str_contains($canvas_html,'maintenance-script') && str_contains($canvas_html,'body-open hook'),'WordPress head, body and footer asset hooks still run');
 	maintenance_expect($GLOBALS['test_content_before_head'],'blocks and builder content can enqueue assets before wp_head renders');
+	$canvas_style = 'core-extras-maintenance-canvas';
+	maintenance_expect(
+		wp_style_is( $canvas_style, 'enqueued' ) &&
+		CORE_EXTRAS_VERSION === wp_styles()->query( $canvas_style )->ver &&
+		array( 'body.core-extras-maintenance-canvas { margin: 0; min-height: 100vh; }' ) === wp_styles()->get_data( $canvas_style, 'after' ),
+		'the canvas queues its inline CSS exactly once with the plugin version'
+	);
 
 	foreach(array(322,323,324,325,326,327,999) as $id){
 		$settings=$clean['maintenance']; $settings['page_id']=$id;

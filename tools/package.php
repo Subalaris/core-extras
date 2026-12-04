@@ -45,7 +45,7 @@ function release_files( string $root ): array {
 		'includes/Modules/Transfer.php',
 		'includes/templates/maintenance-page.php',
 		'languages/coreextras.pot',
-		'lib/svg-sanitize/LICENSE', 'lib/svg-sanitize/composer.json', 'lib/svg-sanitize/SHA256SUMS',
+		'lib/svg-sanitize/LICENSE', 'lib/svg-sanitize/composer.json',
 	);
 	foreach ( array( 'languages/coreextras-*.mo', 'languages/coreextras-*.po', 'languages/coreextras-*.json', 'languages/coreextras-*.l10n.php' ) as $pattern ) {
 		$matches = glob( $root . '/' . $pattern );
@@ -58,6 +58,7 @@ function release_files( string $root ): array {
 	}
 
 	$vendor = 'lib/svg-sanitize/';
+	// Use the checksum manifest during packaging only.
 	$manifest = read_release_file( $root, $vendor . 'SHA256SUMS' );
 	$checksums = array();
 	foreach ( preg_split( '/\R/', trim( $manifest ) ) as $line ) {
