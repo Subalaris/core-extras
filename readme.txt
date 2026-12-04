@@ -4,7 +4,7 @@ Tags: utilities, comments, svg, duplicate, revisions
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.3.5
+Stable tag: 1.3.6
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,6 +48,10 @@ leaves unconfigured sites disabled. Network upload policies still apply. Network
 uninstall honors each site's individual configuration-removal choice.
 
 == Changelog ==
+
+= 1.3.6 =
+* Enqueue the custom maintenance page styles through WordPress.
+* Keep the bundled SVG sanitizer checksum manifest in the source repository.
 
 = 1.3.5 =
 * Address Plugin Check findings on the SVG sanitizer's internal exceptions.

@@ -13,7 +13,8 @@ legacy libxml entity-loader compatibility code was removed because CoreExtras
 requires PHP 8.1 or newer. The parser retains upstream's network restriction
 and DTD protections. The bundle also explicitly casts PCRE error codes to
 integers and documents the DOM element carried by the internal nesting
-exception. `lib/svg-sanitize/SHA256SUMS` records the bundled source hashes.
+exception. The source repository's `lib/svg-sanitize/SHA256SUMS` records the
+bundled source hashes for release verification.
 The bundle includes the runtime library and omits the scanner CLI.
 
 The plugin applies additional restrictions *outside* the library: 2 MB input
